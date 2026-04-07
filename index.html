@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USIOGE - Sistema de Orçamento</title>
+    <style>
+        :root {
+            --primary: #2c3e50; --secondary: #34495e; --accent: #3498db;
+            --success: #27ae60; --danger: #e74c3c; --warning: #f39c12; --light: #ecf0f1;
+            --bg: #f4f7f6;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 0; color: #333; display: flex; justify-content: center; min-height: 100vh; }
+        
+        /* TELA DE LOGIN */
+        #login-screen { width: 100%; max-width: 400px; margin: auto; background: white; padding: 40px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; }
+        .logo-usioge { font-size: 2.5em; font-weight: 900; color: var(--primary); letter-spacing: 2px; margin-bottom: 5px; }
+        .logo-sub { color: var(--accent); font-size: 0.9em; margin-bottom: 30px; text-transform: uppercase; letter-spacing: 1px; }
+        .login-input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 1em; }
+        
+        /* CONTAINER PRINCIPAL DO APP */
+        #app-screen { display: none; width: 100%; max-width: 1150px; margin: 20px auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        /* COMPONENTES DO SISTEMA */
+        .header-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-bottom: 20px; }
+        .header-logo { font-size: 1.5em; font-weight: bold; color: var(--primary); }
+        
+        .tabs { display: flex; gap: 5px; margin-bottom: 20px; border-bottom: 2px solid #ddd; }
+        .tab-btn { padding: 12px 25px; cursor: pointer; border: none; background: #eee; border-radius: 8px 8px 0 0; font-weight: bold; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .search-container { background: #eef2f3; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 10px; align-items: flex-end; border: 1px solid #d1d8dd; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        
+        label { display: block; margin-bottom: 5px; font-weight: 600; color: #555; font-size: 0.85em; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        input:disabled, select:disabled { background: #f0f0f0; cursor: not-allowed; }
+
+        .client-material-box { background: #fff4e5; padding: 10px; border-radius: 5px; border: 1px solid #ffcc80; display: flex; align-items: center; gap: 10px; grid-column: span 2; }
+
+        .process-row { background: #f9f9f9; padding: 15px; border-left: 5px solid var(--accent); margin-bottom: 10px; display: grid; grid-template-columns: 2fr 1fr 1fr 50px; gap: 10px; align-items: end; }
+        .tipo-total { border-left-color: var(--warning); background: #fffdf5; }
+
+        .btn { padding: 12px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-add { background: var(--accent); color: white; }
+        .btn-save { background: var(--success); color: white; width: 100%; font-size: 1.2em; padding: 15px; margin-top: 15px; }
+        .btn-remove { background: var(--danger); color: white; padding: 8px 12px; }
+        .btn-logout { background: #7f8c8d; color: white; padding: 8px 15px; font-size: 0.9em; }
+
+        .result-box { margin-top: 30px; padding: 20px; background: var(--primary); color: white; border-radius: 8px; }
+        .result-item { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 1.1em; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.85em; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: #f8f9fa; }
+        .table-input { width: 80px; padding: 6px; border: 1px dashed #aaa; }
+
+        #searchModal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 20px; width: 90%; max-width: 600px; border-radius: 8px; max-height: 80vh; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="logo-usioge">USIOGE</div>
+        <div class="logo-sub">Sistema de Orçamentos</div>
+        
+        <input type="text" id="loginUser" class="login-input" placeholder="Usuário">
+        <input type="password" id="loginPass" class="login-input" placeholder="Senha">
+        
+        <button class="btn btn-primary" style="width: 100%;" onclick="fazerLogin()">ENTRAR</button>
+        <p id="loginError" style="color: red; display: none; font-size: 0.85em; margin-top: 10px;">Usuário ou senha incorretos.</p>
+    </div>
+
+    <div id="app-screen">
+        <div class="header-top">
+            <div class="header-logo">USIOGE</div>
+            <button class="btn btn-logout" onclick="fazerLogout()">Sair</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab('orcamento')">Painel de Orçamento</button>
+            <button class="tab-btn" onclick="openTab('configuracoes')">Configurações</button>
+        </div>
+
+        <div id="orcamento" class="tab-content active">
+            <div class="search-container">
+                <div style="flex-grow: 1;"><label>Pesquisar Orçamento Salvo</label><input type="text" id="inputBusca" placeholder="Cliente, Peça ou Cód..."></div>
+                <button class="btn btn-primary" onclick="pesquisarOrcamento()">🔍 Buscar</button>
+                <button class="btn btn-add" onclick="location.reload()">Novo Orçamento</button>
+            </div>
+
+            <div class="form-grid">
+                <div style="grid-column: span 2;"><label>Cliente</label><input type="text" id="clienteNome"></div>
+                <div style="grid-column: span 2;"><label>Nome da Peça</label><input type="text" id="nomePeca"></div>
+                <div><label>Cód. Cliente</label><input type="text" id="codCliente"></div>
+                <div><label>Cód. Interno</label><input type="text" id="codInterno"></div>
+                <div><label>Quantidade (pçs)</label><input type="number" id="qtdPecas" value="1" min="1" oninput="calcularTudo()"></div>
+            </div>
+
+            <div class="form-grid" style="align-items: center;">
+                <div class="client-material-box">
+                    <input type="checkbox" id="checkMaterialCliente" style="width: 20px; height: 20px;" onchange="toggleMaterialCliente()">
+                    <label for="checkMaterialCliente" style="margin: 0; font-size: 1em; cursor: pointer;"><strong>MATERIAL DO CLIENTE</strong> (Cobrar apenas usinagem)</label>
+                </div>
+            </div>
+
+            <div id="secaoMaterial">
+                <div class="form-grid">
+                    <div><label>Material</label><select id="selectMaterial" onchange="calcularTudo()"></select></div>
+                    <div><label>Formato Bruto</label>
+                        <select id="formatoMaterial" onchange="toggleDimensoes()">
+                            <option value="bloco">Bloco / Retangular</option>
+                            <option value="redondo">Redondo / Cilíndrico</option>
+                        </select>
+                    </div>
+                    <div id="cont-dim" style="grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;"></div>
+                </div>
+            </div>
+
+            <h3>Roteiro de Produção</h3>
+            <div id="listaProcessos"></div>
+            <button class="btn btn-add" onclick="adicionarProcesso()">+ Adicionar Operação/Máquina</button>
+
+            <div class="result-box">
+                <div class="result-item"><span>Peso Unitário:</span> <strong id="resPeso">0.000 kg</strong></div>
+                <div class="result-item"><span>Custo Total de Matéria Prima:</span> <strong id="resCustoMat">R$ 0,00</strong></div>
+                <div class="result-item" style="font-size: 1.6em; border-top: 1px solid rgba(255,255,255,0.2); padding-top:10px; margin-top: 10px;">
+                    <span>VALOR FINAL (BRL):</span> <strong id="resTotal">R$ 0,00</strong>
+                </div>
+            </div>
+            <button class="btn btn-save" onclick="salvarOrcamento()">💾 SALVAR ORÇAMENTO</button>
+        </div>
+
+        <div id="configuracoes" class="tab-content">
+            <h2>Tabela de Custos e Referências</h2>
+            
+            <div class="form-grid" style="grid-template-columns: 1.2fr 1fr;">
+                <div>
+                    <h4>Preço da Matéria Prima</h4>
+                    <table id="tabMateriais">
+                        <thead><tr><th>Material</th><th>Densidade (g/cm³)</th><th>Custo (R$/kg)</th><th>Ação</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div>
+                    <h4>Custo de Máquinas/Serviços</h4>
+                    <table id="tabMaquinas">
+                        <thead><tr><th>Recurso</th><th>Valor (BRL)</th><th>Tipo de Cobrança</th><th>Ação</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                    <hr>
+                    <h5>Cadastrar Novo Recurso</h5>
+                    <div class="form-grid">
+                        <input type="text" id="newMaqNome" placeholder="Nome">
+                        <input type="number" id="newMaqValor" placeholder="Valor (R$)">
+                        <label style="font-size: 0.75em;"><input type="checkbox" id="newMaqTotal"> Cobrar Valor Fixo Total</label>
+                        <button class="btn btn-add" onclick="cadastrarMaquina()">Cadastrar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="searchModal">
+        <div class="modal-content">
+            <h3>Resultados Encontrados</h3>
+            <table id="tabelaBusca">
+                <thead><tr><th>Cliente</th><th>Peça</th><th>Cód. Cliente</th><th>Ação</th></tr></thead>
+                <tbody id="bodyBusca"></tbody>
+            </table>
+            <br>
+            <button class="btn btn-remove" onclick="document.getElementById('searchModal').style.display='none'">Fechar</button>
+        </div>
+    </div>
+
+<script>
+    // --- SISTEMA DE LOGIN ---
+    function fazerLogin() {
+        const u = document.getElementById('loginUser').value;
+        const p = document.getElementById('loginPass').value;
+        if(u === 'Admin' && p === '1234') {
+            sessionStorage.setItem('usioge_auth', 'true');
+            carregarApp();
+        } else {
+            document.getElementById('loginError').style.display = 'block';
+        }
+    }
+
+    function fazerLogout() {
+        sessionStorage.removeItem('usioge_auth');
+        location.reload();
+    }
+
+    function carregarApp() {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app-screen').style.display = 'block';
+        toggleDimensoes();
+        renderConfig();
+    }
+
+    // Verifica se já está logado ao atualizar a página
+    window.onload = () => {
+        if(sessionStorage.getItem('usioge_auth') === 'true') { carregarApp(); }
+    };
+
+    // --- FORMATAÇÃO DE MOEDA BRL ---
+    function formatarMoeda(valor) {
+        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+    }
+
+    // --- DADOS PADRÃO USIOGE ---
+    const matPadrao = [
+        { nome: "Alumínio", densidade: 2.70, preco: 45.00 }, { nome: "Inox", densidade: 8.00, preco: 65.00 },
+        { nome: "Aço 1045", densidade: 7.85, preco: 15.00 }, { nome: "Aço 1020", densidade: 7.85, preco: 12.00 },
+        { nome: "VND", densidade: 7.85, preco: 55.00 }, { nome: "D2", densidade: 7.70, preco: 85.00 },
+        { nome: "VC131", densidade: 7.70, preco: 90.00 }, { nome: "Cobre", densidade: 8.96, preco: 95.00 },
+        { nome: "Latão", densidade: 8.50, preco: 75.00 }, { nome: "Bronze", densidade: 8.80, preco: 110.00 },
+        { nome: "Poliacetal", densidade: 1.41, preco: 40.00 }, { nome: "Nylon", densidade: 1.14, preco: 35.00 },
+        { nome: "Ferro Fundido", densidade: 7.20, preco: 18.00 }
+    ];
+
+    const maqPadrao = [
+        { nome: "Torno Convencional", valor: 80, tipo: "hora" }, { nome: "Fresadora", valor: 80, tipo: "hora" },
+        { nome: "Retífica Plana", valor: 100, tipo: "hora" }, { nome: "Retífica Cilíndrica", valor: 110, tipo: "hora" },
+        { nome: "Torno CNC", valor: 130, tipo: "hora" }, { nome: "Centro de Usinagem", valor: 160, tipo: "hora" },
+        { nome: "Erosão a Penetração", valor: 120, tipo: "hora" }, { nome: "Erosão a Fio", valor: 180, tipo: "hora" },
+        { nome: "Bancada", valor: 60, tipo: "hora" }, { nome: "Tratamento Superficial", valor: 150, tipo: "total" }, 
+        { nome: "Tratamento Térmico", valor: 200, tipo: "total" }
+    ];
+
+    let config = JSON.parse(localStorage.getItem('usioge_config')) || { materiais: matPadrao, maquinas: maqPadrao };
+    let banco = JSON.parse(localStorage.getItem('usioge_banco')) || [];
+
+    // --- NAVEGAÇÃO DE ABAS ---
+    function openTab(tab) {
+        document.querySelectorAll('.tab-content, .tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(tab).classList.add('active');
+        event.currentTarget.classList.add('active');
+        renderConfig();
+    }
+
+    // --- CONFIGURAÇÕES E CUSTOS ---
+    function renderConfig() {
+        const mBody = document.getElementById('tabMateriais').querySelector('tbody');
+        mBody.innerHTML = config.materiais.map((m, i) => `
+            <tr>
+                <td>${m.nome}</td>
+                <td style="color: #888; text-align:center;">${m.densidade.toFixed(2)}</td>
+                <td><input type="number" class="table-input" value="${m.preco}" onchange="updatePrecoMat(${i}, this.value)"> R$/kg</td>
+                <td><button class="btn btn-remove" onclick="deleteMat(${i})">X</button></td>
+            </tr>
+        `).join('');
+
+        const maqBody = document.getElementById('tabMaquinas').querySelector('tbody');
+        maqBody.innerHTML = config.maquinas.map((m, i) => `
+            <tr>
+                <td>${m.nome}</td>
+                <td><input type="number" class="table-input" value="${m.valor}" onchange="updateMaq(${i}, this.value)"> R$</td>
+                <td style="text-transform: capitalize;">${m.tipo === 'hora' ? 'Por Hora' : 'Valor Fixo'}</td>
+                <td><button class="btn btn-remove" onclick="deleteMaq(${i})">X</button></td>
+            </tr>
+        `).join('');
+
+        document.getElementById('selectMaterial').innerHTML = config.materiais.map(m => `<option value="${m.nome}">${m.nome}</option>`).join('');
+    }
+
+    function updatePrecoMat(i, val) { config.materiais[i].preco = parseFloat(val); save(); }
+    function updateMaq(i, val) { config.maquinas[i].valor = parseFloat(val); save(); }
+    function deleteMat(i) { config.materiais.splice(i, 1); save(); renderConfig(); }
+    function deleteMaq(i) { config.maquinas.splice(i, 1); save(); renderConfig(); }
+    function cadastrarMaquina() {
+        const n = document.getElementById('newMaqNome').value;
+        const v = parseFloat(document.getElementById('newMaqValor').value);
+        const t = document.getElementById('newMaqTotal').checked ? 'total' : 'hora';
+        if(n && v) { config.maquinas.push({nome: n, valor: v, tipo: t}); save(); renderConfig(); }
+    }
+    function save() { localStorage.setItem('usioge_config', JSON.stringify(config)); calcularTudo(); }
+
+    // --- LÓGICA DO ORÇAMENTO ---
+    function toggleMaterialCliente() {
+        const isCliente = document.getElementById('checkMaterialCliente').checked;
+        const secao = document.getElementById('secaoMaterial');
+        const inputs = secao.querySelectorAll('input, select');
+        
+        inputs.forEach(i => {
+            i.disabled = isCliente;
+            if(isCliente) i.value = "";
+        });
+
+        if(isCliente) {
+            document.getElementById('resPeso').innerText = "0.000 kg";
+            document.getElementById('resCustoMat').innerText = formatarMoeda(0);
+        }
+        calcularTudo();
+    }
+
+    function toggleDimensoes() {
+        const f = document.getElementById('formatoMaterial').value;
+        const cont = document.getElementById('cont-dim');
+        if(f === 'bloco') {
+            cont.innerHTML = `
+                <div><label>Largura (mm)</label><input type="number" id="dim_l" placeholder="0" oninput="calcularTudo()"></div>
+                <div><label>Espessura (mm)</label><input type="number" id="dim_e" placeholder="0" oninput="calcularTudo()"></div>
+                <div><label>Comprimento (mm)</label><input type="number" id="dim_c" placeholder="0" oninput="calcularTudo()"></div>`;
+        } else {
+            cont.innerHTML = `
+                <div><label>Diâmetro (mm)</label><input type="number" id="dim_d" placeholder="0" oninput="calcularTudo()"></div>
+                <div style="grid-column: span 2;"><label>Comprimento (mm)</label><input type="number" id="dim_c" placeholder="0" oninput="calcularTudo()"></div>`;
+        }
+        if(document.getElementById('checkMaterialCliente').checked) toggleMaterialCliente();
+    }
+
+    function adicionarProcesso() {
+        const div = document.createElement('div');
+        div.className = 'process-row';
+        div.innerHTML = `
+            <div><label>Operação</label>
+                <select class="p-maq" onchange="ajustarTipoRow(this)">
+                    ${config.maquinas.map(m => `<option value="${m.nome}">${m.nome}</option>`).join('')}
+                </select>
+            </div>
+            <div class="p-setup-cont"><label>Setup (minutos)</label><input type="number" class="p-setup" placeholder="0 min" oninput="calcularTudo()"></div>
+            <div class="p-tempo-cont"><label>Tempo/Peça (minutos)</label><input type="number" class="p-tempo" placeholder="0 min" oninput="calcularTudo()"></div>
+            <button class="btn btn-remove" onclick="this.parentElement.remove(); calcularTudo()">X</button>`;
+        document.getElementById('listaProcessos').appendChild(div);
+        ajustarTipoRow(div.querySelector('.p-maq'));
+    }
+
+    function ajustarTipoRow(sel) {
+        const row = sel.parentElement.parentElement;
+        const maq = config.maquinas.find(m => m.nome === sel.value);
+        if(maq.tipo === 'total') {
+            row.classList.add('tipo-total');
+            row.querySelector('.p-setup-cont').style.display = 'none';
+            row.querySelector('.p-tempo-cont').innerHTML = `<label>Valor Fixo Aplicado</label><input type="text" value="${formatarMoeda(maq.valor)}" disabled>`;
+        } else {
+            row.classList.remove('tipo-total');
+            row.querySelector('.p-setup-cont').style.display = 'block';
+            row.querySelector('.p-tempo-cont').innerHTML = `<label>Tempo/Peça (minutos)</label><input type="number" class="p-tempo" placeholder="0 min" oninput="calcularTudo()">`;
+        }
+        calcularTudo();
+    }
+
+    function calcularTudo() {
+        const qtd = parseInt(document.getElementById('qtdPecas').value) || 0;
+        const isMaterialCliente = document.getElementById('checkMaterialCliente').checked;
+        
+        let custoMat = 0;
+        let peso = 0;
+
+        if(!isMaterialCliente) {
+            const mat = config.materiais.find(m => m.nome === document.getElementById('selectMaterial').value);
+            if(mat) {
+                const f = document.getElementById('formatoMaterial').value;
+                const c = (parseFloat(document.getElementById('dim_c')?.value) || 0) / 10; // converte mm para cm
+                if(f === 'bloco') {
+                    const l = (parseFloat(document.getElementById('dim_l')?.value) || 0) / 10;
+                    const e = (parseFloat(document.getElementById('dim_e')?.value) || 0) / 10;
+                    peso = (l * e * c * mat.densidade) / 1000; // cm3 * g/cm3 / 1000 = kg
+                } else {
+                    const d = (parseFloat(document.getElementById('dim_d')?.value) || 0) / 10;
+                    peso = (Math.PI * Math.pow(d/2, 2) * c * mat.densidade) / 1000;
+                }
+                custoMat = peso * qtd * mat.preco;
+                document.getElementById('resPeso').innerText = `${peso.toFixed(3)} kg`;
+                document.getElementById('resCustoMat').innerText = formatarMoeda(custoMat);
+            }
+        }
+
+        let custoUsinagem = 0;
+        document.querySelectorAll('.process-row').forEach(row => {
+            const maq = config.maquinas.find(m => m.nome === row.querySelector('.p-maq').value);
+            if(maq.tipo === 'hora') {
+                const setup = parseFloat(row.querySelector('.p-setup').value) || 0; // min
+                const tempo = parseFloat(row.querySelector('.p-tempo').value) || 0; // min
+                // Converte minutos totais para horas e multiplica pelo valor da hora
+                custoUsinagem += ((setup + (tempo * qtd)) / 60) * maq.valor;
+            } else { 
+                custoUsinagem += maq.valor; 
+            }
+        });
+
+        document.getElementById('resTotal').innerText = formatarMoeda(custoMat + custoUsinagem);
+    }
+
+    // --- BANCO DE DADOS (LOCALSTORAGE) ---
+    function salvarOrcamento() {
+        const obj = { 
+            id: Date.now(), 
+            cliente: document.getElementById('clienteNome').value, 
+            peca: document.getElementById('nomePeca').value,
+            codC: document.getElementById('codCliente').value
+        };
+        if(!obj.cliente || !obj.peca) return alert("Preencha o Nome do Cliente e o Nome da Peça para salvar!");
+        banco.push(obj);
+        localStorage.setItem('usioge_banco', JSON.stringify(banco));
+        alert("Orçamento salvo com sucesso!");
+    }
+
+    function pesquisarOrcamento() {
+        const t = document.getElementById('inputBusca').value.toLowerCase();
+        const results = banco.filter(b => b.cliente.toLowerCase().includes(t) || b.peca.toLowerCase().includes(t) || (b.codC && b.codC.toLowerCase().includes(t)));
+        
+        document.getElementById('bodyBusca').innerHTML = results.map(r => `
+            <tr>
+                <td>${r.cliente}</td>
+                <td>${r.peca}</td>
+                <td>${r.codC || '-'}</td>
+                <td><button class="btn btn-add" style="padding: 5px 10px;" onclick="alert('Funcionalidade de carregar histórico em desenvolvimento.')">Abrir</button></td>
+            </tr>
+        `).join('');
+        
+        document.getElementById('searchModal').style.display = 'flex';
+    }
+</script>
+</body>
+</html>
